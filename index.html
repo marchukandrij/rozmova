@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Відверта розмова">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Відверта розмова</title>
+<style>
+  :root { --gold: #f2c98a; --ink: #2b2622; --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden;
+    font-family: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+
+  .screen { position: fixed; inset: 0; display: none; touch-action: pan-y; }
+  .screen.on { display: block; }
+  .photo { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  .shade { position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.1) 30%, rgba(0,0,0,.4) 55%, rgba(0,0,0,.85) 100%); }
+  .shade.even { background: rgba(0,0,0,.55); }
+
+  .x { position: absolute; z-index: 2; top: calc(var(--st) + 14px); left: 16px; width: 40px; height: 40px; border-radius: 50%;
+    background: rgba(255,255,255,.2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    font-size: 22px; line-height: 40px; text-align: center; }
+  .count { position: absolute; z-index: 2; top: calc(var(--st) + 18px); right: 16px; font-size: 15px; padding: 7px 12px;
+    border-radius: 999px; background: rgba(0,0,0,.35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    font-variant-numeric: tabular-nums; }
+
+  /* start / end: text centred vertically, left-aligned */
+  .mid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+    padding: 0 28px 70px; }
+  .title { color: var(--gold); font-size: clamp(36px, 11vw, 48px); font-weight: 700; line-height: 1.08; margin: 0 0 10px;
+    text-shadow: 0 2px 20px rgba(0,0,0,.35); }
+  .lead { font-size: 18px; opacity: .88; margin: 0; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 22px calc(var(--sb) + 24px); }
+  .link { display: block; width: 100%; text-align: center; font-size: 15px; opacity: .8; margin-top: 16px; padding: 4px; }
+
+  /* card: text at the bottom */
+  .body { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 24px calc(var(--sb) + 24px); }
+  .q { font-size: clamp(24px, 7vw, 32px); line-height: 1.22; font-weight: 650; margin: 0 0 12px;
+    text-shadow: 0 2px 18px rgba(0,0,0,.45); text-wrap: pretty; }
+  .hint { font-size: 16px; line-height: 1.4; opacity: .88; margin: 0 0 20px; text-shadow: 0 1px 10px rgba(0,0,0,.5); }
+  .nav { display: flex; gap: 10px; }
+  .nav button { flex: 1; padding: 17px; border-radius: 16px; font-size: 17px; font-weight: 600;
+    background: rgba(255,255,255,.18); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .nav button.main { flex: 2; background: #fff; color: var(--ink); }
+  .nav button:disabled { opacity: .35; }
+  .in-l { animation: inL .3s ease; } .in-r { animation: inR .3s ease; }
+  @keyframes inL { from { transform: translateX(40px); opacity: 0; } }
+  @keyframes inR { from { transform: translateX(-40px); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<section id="start" class="screen on">
+  <div class="photo" style="background-image:url(img/h03.jpg)"></div><div class="shade even"></div>
+  <div class="mid"><p class="title">Відверта розмова</p><p class="lead" id="startLead"></p></div>
+  <div class="foot">
+    <div class="nav"><button class="main" id="btnStart"></button></div>
+    <button class="link" id="btnRestart" hidden>Почати спочатку</button>
+  </div>
+</section>
+
+<section id="card" class="screen">
+  <div class="photo" id="cardPhoto"></div><div class="shade"></div>
+  <button class="x" id="cardX" aria-label="На старт">×</button>
+  <span class="count" id="count"></span>
+  <div class="body" id="cardBody">
+    <p class="q" id="q"></p><p class="hint" id="hint"></p>
+    <div class="nav"><button id="btnPrev">Назад</button><button class="main" id="btnNext">Наступна</button></div>
+  </div>
+</section>
+
+<section id="end" class="screen">
+  <div class="photo" style="background-image:url(img/end.jpg)"></div><div class="shade even"></div>
+  <button class="x" id="endX" aria-label="На старт">×</button>
+  <div class="mid"><p class="title">Дякую за розмову</p></div>
+  <div class="foot"><div class="nav"><button class="main" id="btnAgain">Почати знову</button></div></div>
+</section>
+
+<script>
+// [image, question, hint]
+const CARDS = [
+  ["c01", "Що для тебе найцінніше в житті зараз? А що, як ти відчуваєш, буде цінним завжди?", "Назви 2–3 речі й поясни чому."],
+  ["c02", "Яке місце в твоєму баченні майбутнього займають сім'я і діти? Це «колись» чи конкретний горизонт?", "Якщо це конкретний горизонт — скільки приблизно років?"],
+  ["c03", "Кар'єрна реальність і сімейна реальність. Що тебе приваблює в кожній? Чи мусить одна виключати іншу?", "Можна згадати фільм, людей або приклад із життя."],
+  ["c04", "Які цінності й орієнтири ти точно хочеш ділити з партнером, а в чому ви можете бути різними?", "Почни з того, без чого точно не можеш."],
+  ["c05", "Як, на твою думку, мають розвиватися стосунки двох людей після того, як з'явилися почуття?", "Опиши етапи, які ти бачиш у своєму «ідеальному всесвіті»."],
+  ["c06", "Де, як ти відчуваєш, ми зараз? Який наступний крок був би природним?", "Назви один конкретний крок, а не загальний напрям."],
+  ["c07", "Як ти відрізняєш стосунки, які розвиваються, від стосунків, які стоять на місці?", "Що було б для тебе сигналом, що ми рухаємось?"],
+  ["c08", "Як ти уявляєш спільне життя: звичайний день, побут? Що приваблює, а що лякає?", "Опиши один звичайний день разом. (Не вихідний)"],
+  ["h07", "Що ти хочеш від стосунків взагалі? І куди ти хочеш прийти?", ""],
+  ["h06", "Розкажи коротко, яким ти бачиш наше спільне майбутнє. У чому, як тобі здається, наші бачення збігаються, а в чому — ні?", "Спершу розкажіть по черзі, потім назвіть одне спільне й одне різне."],
+  ["c09", "Що для тебе означає свідомо обирати людину й «нас»? Як це виглядає в діях?", "Наведи приклад дії, яка для тебе означає «мене обрали»."],
+  ["c10", "За що ти легко береш відповідальність, а від якої хочеться втекти? Чи проявляється це у стосунках?", "Чесно, без оцінок. Можна навести приклад."],
+  ["door", "Хто, на твою думку, має ініціювати наступні кроки у стосунках?", "Чого ти чекаєш від партнера, а що готовий(-а) робити сам(-а)?"],
+  ["c12", "Що допомагає тобі залишатися поруч, коли стає складно або незрозуміло?", "Згадай конкретну ситуацію."],
+  ["h11", "Чи обираєш ти свідомо мене, нас, спільне життя зі мною?", "«Поки не знаю» — теж чесна відповідь. Поясни, від чого це залежить."],
+  ["c13", "Скільки ресурсу, на твою думку, «достатньо», щоб почати спільне життя?", "Що з цього справді необхідне, а що — про відчуття впевненості?"],
+  ["c14", "Згадай, коли умови були неідеальні, але ти все одно почав(-ла). Чого це навчило?", "Що допомогло наважитися?"],
+  ["c15", "Твоя картинка мрії. Який перший простий крок до неї ми могли б зробити звідси?", "Такий крок, який можна зробити цього місяця."],
+  ["h14", "Відкладімо далекі мрії. Яким ти бачиш наше життя через рік? Що має змінитися між «зараз» і «тоді»?", "Опиши конкретно: де живемо, як проводимо час, що вже зробили."],
+  ["c16", "Що тобі потрібно, щоб почуватися в безпеці й відверто говорити про важливе?", "Що другому варто робити, а чого краще не робити, коли ти хвилюєшся?"],
+  ["c17", "Що ти зробиш, коли в тебе немає ресурсу на важливу розмову, щоб питання не зависло?", "Домовтеся, як позначати «не зараз, але повернемось тоді-то»."],
+  ["c18", "Які твої страхи чи бар'єри з минулого досвіду можуть впливати на наші стосунки?", "Говори лише те, чим готовий(-а) поділитися зараз."],
+  ["c19", "Де твої межі? На що ти не готовий(-а) погодитися навіть заради стосунків?", "Назви одну-дві. Пояснювати не обов'язково."],
+  ["c20", "Що для тебе означає «ставати ріднішими»? Коли ти востаннє відчув(-ла), що ми стали ближчими?", ""],
+  ["c21", "Як нам зрозуміти, що ми не продавлюємо одне одного? Що робимо, якщо бачення не збігаються?", "Домовтеся про одне правило на такі випадки."],
+  ["c22", "Вільна картка: запитай те, що давно хотів(-ла) запитати.", "Другий може відповісти зараз або попросити час."]
+];
+const N = CARDS.length;
+const $ = id => document.getElementById(id);
+const KEY = "vidverta-rozmova-v1";
+
+// state: deck = shuffled card indexes, pos = current index in deck (-1 = not started)
+let state = JSON.parse(localStorage.getItem(KEY) || "null");
+if (!state || !Array.isArray(state.deck) || state.deck.length !== N) state = { deck: [], pos: -1 };
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+function inProgress() { return state.pos >= 0 && state.pos < N; }
+
+function renderStart() {
+  if (inProgress()) {
+    $("startLead").textContent = `Ви зупинилися на картці ${state.pos + 1} з ${N}.`;
+    $("btnStart").textContent = "Продовжити";
+    $("btnRestart").hidden = false;
+  } else {
+    $("startLead").textContent = `Всього ${N} карток`;
+    $("btnStart").textContent = "Почати";
+    $("btnRestart").hidden = true;
+  }
+  show("start");
+}
+function newDeck() {
+  const d = [...Array(N).keys()];
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  state = { deck: d, pos: 0 }; save();
+}
+function renderCard(dir) {
+  if (state.pos >= N) { show("end"); return; }
+  const [img, q, hint] = CARDS[state.deck[state.pos]];
+  $("cardPhoto").style.backgroundImage = `url(img/${img}.jpg)`;
+  $("count").textContent = `${state.pos + 1} / ${N}`;
+  $("q").textContent = q;
+  $("hint").textContent = hint; $("hint").hidden = !hint;
+  $("btnPrev").disabled = state.pos === 0;
+  const b = $("cardBody"); b.classList.remove("in-l", "in-r"); void b.offsetWidth;
+  if (dir) b.classList.add(dir > 0 ? "in-l" : "in-r");
+  const nx = state.deck[state.pos + 1]; if (nx !== undefined) new Image().src = `img/${CARDS[nx][0]}.jpg`;
+  show("card");
+}
+function next() { if (state.pos < N) { state.pos++; save(); renderCard(1); } }
+function prev() { if (state.pos > 0) { state.pos--; save(); renderCard(-1); } }
+
+$("btnStart").onclick = () => { if (!inProgress()) newDeck(); renderCard(); };
+$("btnRestart").onclick = () => { newDeck(); renderCard(); };
+$("btnAgain").onclick = () => { newDeck(); renderCard(); };
+$("btnNext").onclick = next;
+$("btnPrev").onclick = prev;
+$("cardX").onclick = renderStart;
+$("endX").onclick = () => { state.pos = -1; save(); renderStart(); };
+
+// swipe left = next, right = previous (cards only)
+let sx = 0, sy = 0;
+$("card").addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$("card").addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) dx < 0 ? next() : prev();
+});
+document.addEventListener("keydown", e => {
+  if (!$("card").classList.contains("on")) return;
+  if (e.key === "ArrowRight") next(); else if (e.key === "ArrowLeft") prev();
+});
+
+renderStart();
+if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
